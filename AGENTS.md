@@ -27,10 +27,12 @@ components/
 ├── playground/controls/        schema-driven control panel library
 ├── playground/collapse.tsx     height-animated open/close wrapper
 ├── playground/hooks.ts         useCssColor, usePrefersReducedMotion
+├── playground/loop/            LoopPlayer, useLoopTime, Pointer for timeline-driven loops
 └── gallery/                    homepage gallery components
 lib/
 ├── prototypes.ts               discovery + metadata for the app (build time)
 ├── prototype-meta.ts           shared fs/metadata helpers (also used by scripts)
+├── loop/ease.ts                pure timing helpers for loops (seg, envelope, typedCount, pathAt)
 └── auth.ts                     gate helpers
 proxy.ts                        password gate (Next 16 renamed middleware → proxy)
 public/thumbnails/              <slug>-light.jpg / <slug>-dark.jpg (640x400)
@@ -284,6 +286,8 @@ WebGL/canvas libraries that touch `window` at import time: load them from a `"us
 - **OG video URLs must be absolute.** `metadataBase` absolutizes `og:image` but not `og:video`. `/p/[slug]` builds absolute URLs with `siteUrl()`.
 - **Playwright "Executable doesn't exist".** The browser build doesn't match the installed `playwright`. Run `npx playwright install chromium`.
 - **Prototypes merged without thumbnails.** `npm run validate` only *warns* about missing thumbnails, so 7 PRs passed CI and landed showing "No preview yet". Treat that warning as blocking: run `npm run thumbnails -- --slug <slug>` before opening the PR.
+- **Browser download blocked in a sandbox.** If `npx playwright install chromium` can't reach the CDN, `npm i @sparticuz/chromium` in a scratch folder (not this repo), extract it, and point Playwright at that binary (`executablePath`, or a symlink at the path `npx playwright install --dry-run` prints).
+- **Loops that must record cleanly.** Drive the scene from a pure `t` (see `components/playground/loop`), not from CSS animations or timers, so `?capture=1` can seek frame by frame and the last frame meets the first.
 - **Canvas trails leave a faint residue** when fading with a low-alpha fill (8-bit rounding never reaches the background). Fine for effects; if a perfectly clean background matters, clear fully and redraw instead.
 
 <!-- BEGIN:nextjs-agent-rules -->
