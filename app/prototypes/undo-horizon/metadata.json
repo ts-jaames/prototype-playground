@@ -1,0 +1,9 @@
+{
+  "title": "Undo Horizon",
+  "description": "An agent's steps stack up with Undo still on each one, above a line it won't cross on its own. The one step that can't be taken back stops at the line and waits for a person.",
+  "tags": ["agent-ux", "motion", "trust"],
+  "createdAt": "2026-12-13",
+  "updatedAt": "2026-12-13T14:30:00.000Z",
+  "hidden": false,
+  "public": false
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Intent Echo",
+  "description": "Before an agent acts, it plays your request back with every guess it made filled in, so you can fix a wrong assumption before anything changes.",
+  "tags": ["agent-ux", "motion", "trust"],
+  "createdAt": "2026-12-13",
+  "updatedAt": "2026-12-13T13:30:00.000Z",
+  "hidden": false,
+  "public": false
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Confidence Ink",
+  "description": "An answer writes itself in, and the parts the agent is less sure of stay softer until a source backs them up. Whatever it can't confirm stays marked.",
+  "tags": ["agent-ux", "motion", "trust"],
+  "createdAt": "2026-12-13",
+  "updatedAt": "2026-12-13T13:30:00.000Z",
+  "hidden": false,
+  "public": false
+}
