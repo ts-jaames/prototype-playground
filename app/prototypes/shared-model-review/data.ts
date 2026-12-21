@@ -53,7 +53,11 @@ export const CHANGES: Change[] = [
     after: "4 × Ø12 mm",
     gramsSaved: 22,
     reason: "Removes material from the low-stress web between the mounting holes.",
-    check: { ran: false, text: "I didn't run a stress check with the pockets added." },
+    check: {
+      ran: false,
+      text: "I didn't run a stress check with the pockets added.",
+      onRun: "Stress check ran: peak stress at 74% of the limit, near the lower pockets.",
+    },
     touches: [],
   },
   {
@@ -64,7 +68,19 @@ export const CHANGES: Change[] = [
     after: "38 mm",
     gramsSaved: 9,
     reason: "Narrows the flange to match the thinner wall. It changes the hinge interface you asked me to keep.",
-    check: { ran: false, text: "Not checked against Marco's hinge assembly." },
+    check: {
+      ran: false,
+      text: "Not checked against Marco's hinge assembly.",
+      onRun: "Marco checked it against the current hinge.",
+    },
     touches: ["Hinge plate"],
+    handoff: {
+      note: [
+        "The bracket wall is going from 4.0 to 3.0 mm to save weight.",
+        "To keep the flange matched, I'd change hole spacing on your Hinge plate from 40 to 38 mm.",
+        "Nothing on your part has changed yet.",
+      ],
+      reply: "38 mm works with the current hinge. Go ahead.",
+    },
   },
 ];

@@ -1,13 +1,13 @@
 {
   "title": "Shared Model Review",
-  "description": "An agent edits a shared design. Each change shows what moved, who owns the part and what it touches, and the agent only applies changes to parts you own; the rest go to their owners.",
+  "description": "An agent edits a shared design. It applies changes only to parts you own, runs a missing check when you ask, and hands the rest to the part's owner with a short note.",
   "tags": [
     "agent-ux",
     "mcp",
     "trust"
   ],
   "createdAt": "2026-12-21",
-  "updatedAt": "2026-12-21T12:35:00.000Z",
+  "updatedAt": "2026-12-21T15:45:00.000Z",
   "hidden": false,
   "public": true
 }
