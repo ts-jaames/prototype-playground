@@ -1,15 +1,16 @@
 "use client";
 
 import { RotateCcwIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
 import { ActivityLog } from "./activity-log";
 import { ChangeRow } from "./change-row";
+import type { CheckStatus } from "./check-line";
 import { CHANGES, MODEL, PARTS, PEOPLE, REQUEST } from "./data";
 import { ModelSketch } from "./model-sketch";
-import { initialStates, isMine, modelGrams, nextState, openCount, ownerOf } from "./review";
+import { initialStates, isMine, modelGrams, nextState, openCount, ownerOf, percentSaved } from "./review";
 import type { Action, Autonomy, Change, ChangeState, LogEntry } from "./types";
 
 function agentEntry(change: Change, state: ChangeState): string {
@@ -19,10 +20,20 @@ function agentEntry(change: Change, state: ChangeState): string {
   return `Proposed ${change.label.toLowerCase()} on ${part}.`;
 }
 
-function userEntry(change: Change, action: Action): string {
+const CHECK_MS = 1400;
+const REPLY_MS = 2600;
+
+function userEntry(change: Change, action: Action): string | null {
   const label = change.label.toLowerCase();
   const part = PARTS[change.partId].name;
+  const owner = PEOPLE[ownerOf(change)].name;
   switch (action) {
+    case "check":
+      return `Asked for a stress check on ${label}.`;
+    case "confirm-send":
+      return `Sent ${owner} a note about ${label} on ${part}.`;
+    case "cancel":
+      return null;
     case "keep":
       return `Kept ${label} on ${part}.`;
     case "undo":
@@ -32,14 +43,30 @@ function userEntry(change: Change, action: Action): string {
     case "dismiss":
       return `Dismissed ${label}.`;
     case "send":
-      return `Asked ${PEOPLE[ownerOf(change)].name} to review ${label} on ${part}.`;
+      return null;
   }
 }
 
 export function ReviewSession({ autonomy, onRestart }: { autonomy: Autonomy; onRestart: () => void }) {
   const [states, setStates] = useState(() => initialStates(autonomy));
   const [selected, setSelected] = useState<string | null>(null);
+  const [checks, setChecks] = useState<Record<string, CheckStatus>>({});
   const nextId = useRef(CHANGES.length);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  function addLog(who: string, text: string) {
+    nextId.current += 1;
+    const id = nextId.current;
+    setLog((l) => [...l, { id, who, text }]);
+  }
+  function later(ms: number, fn: () => void) {
+    timers.current.push(window.setTimeout(fn, ms));
+  }
   const [log, setLog] = useState<LogEntry[]>(() =>
     CHANGES.map((c, i) => ({ id: i, who: "Agent", text: agentEntry(c, initialStates(autonomy)[c.id]) })),
   );
@@ -50,11 +77,30 @@ export function ReviewSession({ autonomy, onRestart }: { autonomy: Autonomy; onR
   const open = openCount(states);
 
   function act(change: Change, action: Action) {
-    setStates((s) => ({ ...s, [change.id]: nextState(action) }));
     setSelected(change.id);
-    nextId.current += 1;
-    const id = nextId.current;
-    setLog((l) => [...l, { id, who: "You", text: userEntry(change, action) }]);
+    const entry = userEntry(change, action);
+    if (entry) addLog("You", entry);
+
+    if (action === "check") {
+      setChecks((c) => ({ ...c, [change.id]: "running" }));
+      later(CHECK_MS, () => {
+        setChecks((c) => ({ ...c, [change.id]: "done" }));
+        if (change.check.onRun) addLog("Agent", change.check.onRun);
+      });
+      return;
+    }
+
+    setStates((s) => ({ ...s, [change.id]: nextState(action) }));
+
+    if (action === "confirm-send" && change.handoff) {
+      const owner = PEOPLE[ownerOf(change)].name;
+      const reply = change.handoff.reply;
+      later(REPLY_MS, () => {
+        setStates((s) => (s[change.id] === "sent" ? { ...s, [change.id]: "approved" } : s));
+        addLog(owner, reply);
+        addLog("Agent", `Applied ${change.label.toLowerCase()} after ${owner} approved it.`);
+      });
+    }
   }
 
   const summary =
@@ -78,6 +124,7 @@ export function ReviewSession({ autonomy, onRestart }: { autonomy: Autonomy; onR
           </span>
           <span className="tabular-nums text-muted-foreground">
             {MODEL.baseGrams} g → <span className="text-foreground">{grams} g</span>
+            {grams !== MODEL.baseGrams && <span> · {percentSaved(grams)}% lighter</span>}
           </span>
         </div>
         <ModelSketch states={states} selected={selected} />
@@ -93,6 +140,7 @@ export function ReviewSession({ autonomy, onRestart }: { autonomy: Autonomy; onR
               change={change}
               state={states[change.id]}
               selected={selected === change.id}
+              checkStatus={checks[change.id] ?? "idle"}
               onSelect={() => setSelected((s) => (s === change.id ? null : change.id))}
               onAction={(action) => act(change, action)}
             />

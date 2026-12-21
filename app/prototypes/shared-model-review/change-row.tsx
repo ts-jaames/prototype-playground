@@ -1,12 +1,14 @@
 "use client";
 
-import { CircleAlertIcon, CircleCheckIcon, CornerDownRightIcon } from "lucide-react";
+import { CornerDownRightIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { CheckLine, type CheckStatus } from "./check-line";
 import { PARTS, PEOPLE } from "./data";
+import { HandoffPanel } from "./handoff-panel";
 import { actionsFor, isMine, ownerOf } from "./review";
 import type { Action, Change, ChangeState } from "./types";
 
@@ -14,6 +16,7 @@ type Props = {
   change: Change;
   state: ChangeState;
   selected: boolean;
+  checkStatus: CheckStatus;
   onSelect: () => void;
   onAction: (action: Action) => void;
 };
@@ -29,21 +32,35 @@ function stateLabel(change: Change, state: ChangeState): string {
       return "Kept";
     case "undone":
       return "Undone";
+    case "drafting":
+      return `Draft to ${owner}`;
     case "sent":
-      return `Sent to ${owner}`;
+      return `Waiting on ${owner}`;
+    case "approved":
+      return `Approved by ${owner}`;
     case "dismissed":
       return "Dismissed";
   }
 }
 
 function actionLabel(change: Change, action: Action): string {
-  if (action === "send") return `Ask ${PEOPLE[ownerOf(change)].name}`;
-  return { keep: "Keep", undo: "Undo", apply: "Apply", dismiss: "Dismiss" }[action];
+  const owner = PEOPLE[ownerOf(change)].name;
+  const labels: Record<Action, string> = {
+    keep: "Keep",
+    undo: "Undo",
+    apply: "Apply",
+    dismiss: "Dismiss",
+    send: `Ask ${owner}`,
+    "confirm-send": `Send to ${owner}`,
+    cancel: "Cancel",
+    check: "Run check",
+  };
+  return labels[action];
 }
 
-export function ChangeRow({ change, state, selected, onSelect, onAction }: Props) {
+export function ChangeRow({ change, state, selected, checkStatus, onSelect, onAction }: Props) {
   const owner = PEOPLE[ownerOf(change)];
-  const settled = actionsFor(change, state).length === 0;
+  const actions = checkStatus === "running" ? [] : actionsFor(change, state, checkStatus === "done");
   const struck = state === "undone" || state === "dismissed";
 
   return (
@@ -63,7 +80,10 @@ export function ChangeRow({ change, state, selected, onSelect, onAction }: Props
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{change.label}</span>
           <span className="text-sm text-muted-foreground">{PARTS[change.partId].name}</span>
-          <Badge variant={state === "applied" || state === "proposed" ? "secondary" : "outline"} className="ml-auto">
+          <Badge
+            variant={state === "applied" || state === "proposed" || state === "drafting" ? "secondary" : "outline"}
+            className="ml-auto"
+          >
             {stateLabel(change, state)}
           </Badge>
         </div>
@@ -83,14 +103,8 @@ export function ChangeRow({ change, state, selected, onSelect, onAction }: Props
       </button>
 
       <p className="text-sm text-muted-foreground">{change.reason}</p>
-      <p className="flex items-start gap-2 text-sm">
-        {change.check.ran ? (
-          <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-chart-2" aria-label="Checked" />
-        ) : (
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-chart-1" aria-label="Not checked" />
-        )}
-        {change.check.text}
-      </p>
+      {/* Once the owner approves, their answer is the check. */}
+      <CheckLine check={change.check} status={state === "approved" ? "done" : checkStatus} />
       {change.touches.length > 0 && (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <CornerDownRightIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -98,9 +112,11 @@ export function ChangeRow({ change, state, selected, onSelect, onAction }: Props
         </p>
       )}
 
-      {!settled && (
+      {change.handoff && <HandoffPanel handoff={change.handoff} owner={owner.name} state={state} />}
+
+      {actions.length > 0 && (
         <div className="flex gap-2">
-          {actionsFor(change, state).map((action, i) => (
+          {actions.map((action, i) => (
             <Button
               key={action}
               size="sm"
